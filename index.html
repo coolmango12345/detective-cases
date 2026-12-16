@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casebook: detective cases</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Spectral:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f4f1,#101716);--card:light-dark(#ffffff,#18211f);--ink:light-dark(#18201e,#e7ece9);--mute:light-dark(#5b6764,#9aa8a4);
+--sea:light-dark(#134e4a,#0c3532);--seaink:#e9f3f0;--brass:light-dark(#a87a12,#d9a93a);--line:light-dark(#d9dedb,#2a3633);--paper:light-dark(#fffdf6,#201f19)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif}
+header{background:var(--sea);color:var(--seaink)}
+header div{max-width:960px;margin:0 auto;padding:28px 16px 24px}
+h1{font:700 clamp(32px,6vw,48px)/1.05 Spectral,Georgia,serif;margin:0 0 8px}
+header p{margin:0;opacity:.85}
+main{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+h2{font:700 26px/1.1 Spectral,Georgia,serif;margin:8px 0 12px}
+h3{font:700 22px/1.2 Spectral,Georgia,serif;margin:0 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}
+.small{font-size:14px;color:var(--mute)}
+.tag{color:var(--brass);font-weight:600;font-size:14px;text-transform:uppercase;letter-spacing:.06em}
+ol li{margin-bottom:6px}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input,button{font:inherit;font-size:16px;color:inherit}
+input{flex:1 1 220px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+button,a.btn{background:var(--brass);color:#16110a;border:0;border-radius:8px;padding:10px 16px;min-height:44px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.ghost{background:transparent!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+pre{background:var(--paper);border:1px dashed var(--line);padding:12px;white-space:pre-wrap;word-break:break-word;font-size:14px;margin:8px 0 0}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:8px}
+#msg{min-height:1.5em;font-weight:600;margin:8px 0 0}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div>
+ <h1>Casebook</h1>
+ <p>Detective cases you play in a chat with Claude, who acts as the game master. You play an amateur detective, Kit Arden.</p>
+</div></header>
+<main>
+ <section id="gate" class="card">
+  <h2>Enter the password</h2>
+  <p>Use the password you were given.</p>
+  <form id="pw"><input id="pwin" type="password" autocomplete="current-password" aria-label="Password" placeholder="Password"><button>Open</button></form>
+  <p id="msg" role="status"></p>
+ </section>
+
+ <section id="open" hidden>
+  <div class="card">
+   <h2>How to play</h2>
+   <ol>
+    <li>Choose a case below and press <b>Open casebook</b>. Keep that page open while you play.</li>
+    <li>Press <b>Copy start message</b>.</li>
+    <li>Start a new chat at <a href="https://claude.ai/new">claude.ai</a> and paste the message. Code execution must be on (Settings, Capabilities, "Code execution and file creation").</li>
+    <li>Play. Say what you do in plain words. When Claude gives you an evidence code, type it into the casebook's Evidence tab.</li>
+   </ol>
+   <p class="small">If Claude says it cannot download the game file, press <b>Download game file</b> on that case and attach the file to the chat. Do not open the game file yourself: it holds the solution in sealed form. To stop and continue later, ask Claude for a save line and paste it into a new chat with the start message.</p>
+  </div>
+  <div class="grid" id="cases"></div>
+  <p class="small"><button class="ghost" id="lock" type="button">Forget password on this device</button></p>
+ </section>
+</main>
+<script>
+{
+const GATE = {"salt": "h5h7xQmZSh+/GVUns7SoqQ==", "iter": 300000, "n": "lhChV06di23+FF4iNLKKfQ==", "t": "gDXwmeftMzdqfVcyG7M5+x3jvxB7doJCrPqVugQg/1U=", "c": "Lb5C/Le5xy+a3ivRaYzl6okHyOz8H5fwAnUqsrwdLcz2Q3byq/VrMR8rntIAKnSCZXjvFm4VKA2U9C5uw7S5FpmxwlHspWyz6oNosPuabjLP78d1gr+/L0AF140XPz7DpqjScnJCmjMdFHXYcPH0jNh+5EdBj7PcDybeDchbtvAD82DSv7ewMQoI0+WDkRCM8y3uHGZHwnrXH2YizJ0M+sNLq6riVe04XwRpXRVQvTsjFg7CCfQiukb/JbvprW6ttMbZDYtBHNUHlF3ymusCwtPPcFdb6pukBJcVWvjlT84JW4SLZ4Ytd0cWn8yY2YFV7F4xk4IrXXRTVqq7cuXT2eNw/bsVG4Prh9dA3QXcpVd0BhbdGVUvKftzpeQg13bBjAC5sSYc14wbWRJnl67opVlw5fkclduG5jfDV0/Q/qIaWI6XwJXwKhLq3icPZHEN1qLQuimly36px7FkLQESJ2+c/NZV/eXFW7p6nvTPXDB2yQ6o49L0X7sj6jNvVx1Xwubrqj/vprOpNiHJcI8p/0WKQGfFcZslSaOYiJSMiIQ2akeVeIm2DGXP4nDWo0RtLgbQ0fVV4X3KwwUm5ZOnNhVU+y29ll0KjFKZRdb4O51L8AOCv0mouiU+OTNopOvyllKJj2bD9estAzj+cFNerJo1dKmxGwkzWeIIPSZkLHy0tKRqZ0RIQ7XhJo2+ugL1BlUljhpM+GCetVcqiSq84BAK/IOhUZ8L2F2gkweMXU29y9pR7vCcGWOLExLWVRfqPqelo6hSOcvOQVVK/NKKSyP0QksFMnbQ5ZgFniaohIe2Brd72ukeg3OEDfDwsbhEoXzHlJysSHU8hM41d8qFGSg6TM9YLak1lWK2voSeEsiUQgmtJcg+rw+Pef/gszDtB7nywSmYXxwshBUoj1O/OnVUKVGcmBn0XZHZaGB83wmQ3+pN+/3x3eVMVef1IfpV236iZ5ske9C0ktko0+kr1kO0GJ2Pt95BKPQCVdQPNygKnIVVrDRBLXVF3SlG+35Ah6K12VaHUzChtL57xZ+hBC6b4rZqEXEJ0u7PrucLem5c0vtQbkHfzydMSQUILg33zM3JpYsJGgf5Qe0AQPXbB2mOqgvvbE7UYQFPmXjxzsk5MmYCpB5NXlvx1kMw4dx4hgdv5g2cxaSsxaNVX/myc0mt7P++AdRA0vlAC4ID3QeZSqo3yQOLbCqChZUXkiZcxiu++ETC3JT4OH4/imcvQgmijYFEFHR4hKZ1dsYf6wO7YTJki3dqiob5EjFvNclIWbiRORgtE3P4w4kVcZ/Z49f/fM8HExm8JL/lxP8zFoql7+yuLuWls9ExypB/wu0RXCjd8VmND27a5N6CaCyGBnf5JXt40xCnKsB5M7bG62PhihJNFoEXfTu6mAFV8VGTGJnbCCUfCe/bngG8sS6cDb506fY4ROSEiioWduTFCQpS+qDXrmKp5/VTPg3Ce+nyzJBHQ7GiHJVxohfZIjwPJX1TVRsMnNRHXcYbJN2YjrQfUcnWQF9Yb9/IgLnhEJOjR/4fPyqePWcExxneTE1K0ZQjPwVNxp3zvjyCwA1Y/X22FhguSFrQMUF0hxmOqobkmK6P1/xvNjrT5mtaeCYx6oLFjjdAKGo1j100MkwlIp3DrvSNguiNilfE48oWVntvy1+o+ayXHIPYVGfPUewv9o15qaP9yyKMv6656n1iYGwxKXJUh7kR94W2JU9PgPjgQ6tChckJJqGkhZdfc1qZyAaQAQI9gT5/HMQCGX4aVUlM+JUx9mJkD2TuPycCndojR8Snch5JlsGp6BX3ZZa9zb3FEunV0DmQc4jEiJ7yGWyf3zKIXhAdqVGCSe8Vkesrc05mWJiM0m/zhgzMpXcASjROc+akYxN2ZgAypHcGSOXBZnjkAlu+YXDCRWZprBRA/0/sRdrYdo2UScvdXgR/UoDt+8dBJZ8hQYG0mUB9pDmPn6topsAIO1QRzjaK5Dq3cFqsVlpgYxZ8u9qI87v2iYOrcMvn1OHNsr27H+awbc7b59i8gOY4FWBjs1fbQENsgFt0mhFlhiKqHV97PU48QgIx97rycAMi9cgfP3aja56QK0x2WbH7Q3b53Lhj9SJ+mzKF6oE8myzW039h723xZ297mCNcn+hu3B3TUf8yohNaIy4TZoyBSen0YbKDU5Ljp3T+6+y7kalpLIdxjxtllnrRgCpDPQpJ6zxdjf8NBnSZORrl3mCWWNBUcaEH29CIjKfnnDJtPIFQiQRi39+2cUbRzJZq8hTqYHQgsFgI5ChUGSA3LIEWG1mtTbHFTOu2vNeIDHJDHHdr6XzzBAV9kmpw9TjrsF8cKxKAgkch0tNBWtkl4OnNzzOXvlD0Ra+8xPBcF78hxAlFr46rURnU"};
+const CASES = [{"slug": "gannet-holm", "no": "Case 0", "title": "Low Water at Gannet Holm", "blurb": "1998. A tidal island house off the Northumberland coast, cut off until the tide turns. A short test case.", "length": "1 to 2 sittings, about 1 to 2 hours"}, {"slug": "ring-kiln", "no": "Case 1", "title": "High Water at the Ring Kiln", "blurb": "2016. A puzzle championship in a flooded brickworks hotel in the Netherlands. The full case.", "length": "3 to 4 sittings, about 4 hours"}];
+const enc = new TextEncoder(), dec = new TextDecoder();
+const ub = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const norm = s => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length } return o };
+const SKEY = 'casebook-share:v1:' + GATE.salt;
+const store = (()=>{try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return localStorage}catch(e){return null}})();
+const $ = id => document.getElementById(id);
+
+async function openGate(pw) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(norm(pw)), 'PBKDF2', false, ['deriveBits']);
+  const k = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: ub(GATE.salt), iterations: GATE.iter }, base, 256));
+  const n = ub(GATE.n), c = ub(GATE.c), t = ub(GATE.t);
+  const hk = await crypto.subtle.importKey('raw', k, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const tag = new Uint8Array(await crypto.subtle.sign('HMAC', hk, cat(n, c))).slice(0, t.length);
+  if (!tag.every((b, i) => b === t[i])) return null;
+  const out = new Uint8Array(c.length);
+  for (let b = 0; b * 32 < c.length; b++) {
+    const ctr = new Uint8Array([b >>> 24 & 255, b >>> 16 & 255, b >>> 8 & 255, b & 255]);
+    const ks = new Uint8Array(await crypto.subtle.digest('SHA-256', cat(k, n, ctr)));
+    for (let i = 0; i < 32 && b * 32 + i < c.length; i++) out[b * 32 + i] = c[b * 32 + i] ^ ks[i];
+  }
+  return JSON.parse(dec.decode(out));
+}
+
+function show(msgs) {
+  $('gate').hidden = true; $('open').hidden = false;
+  const box = $('cases'); box.textContent = '';
+  for (const c of CASES) {
+    const el = document.createElement('div'); el.className = 'card';
+    el.innerHTML = `<div class="tag"></div><h3></h3><p></p><p class="small"></p>
+      <div class="row"><a class="btn" target="_blank" rel="noopener">Open casebook</a><button type="button">Copy start message</button>
+      <a class="btn ghost" download="game-file.py">Download game file</a></div><p class="small copied" role="status"></p>
+      <details><summary>Show the start message</summary><pre></pre></details>`;
+    el.querySelector('.tag').textContent = c.no;
+    el.querySelector('h3').textContent = c.title;
+    el.querySelector('p').textContent = c.blurb;
+    el.querySelector('p.small').textContent = 'Length: ' + c.length;
+    const [book, , file] = el.querySelectorAll('.row > *');
+    book.href = 'cases/' + c.slug + '/casebook.html';
+    file.href = 'cases/' + c.slug + '/game-file.py';
+    el.querySelector('pre').textContent = msgs[c.slug];
+    el.querySelector('button').onclick = async () => {
+      const s = el.querySelector('.copied');
+      try { await navigator.clipboard.writeText(msgs[c.slug]); s.textContent = 'Copied. Paste it into a new Claude chat.' }
+      catch (e) { el.querySelector('details').open = true; s.textContent = 'Copy did not work here: select the message below and copy it.' }
+    };
+    box.appendChild(el);
+  }
+}
+
+const saved = store && store.getItem(SKEY);
+if (saved) { try { show(JSON.parse(saved)) } catch (e) {} }
+$('pw').onsubmit = async e => {
+  e.preventDefault();
+  $('msg').textContent = 'Checking...';
+  const msgs = await openGate($('pwin').value);
+  if (!msgs) { $('msg').textContent = 'That password is not right.'; return }
+  $('msg').textContent = '';
+  try { store && store.setItem(SKEY, JSON.stringify(msgs)) } catch (e) {}
+  show(msgs);
+};
+$('lock').onclick = () => { try { store && store.removeItem(SKEY) } catch (e) {} location.reload() };
+}
+</script>
+</body>
+</html>
