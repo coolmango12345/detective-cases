@@ -24,7 +24,15 @@ h1{font:700 clamp(32px,6vw,52px)/1.05 Spectral,Georgia,serif;margin:0 0 8px}
 .stat b{font-size:28px;color:var(--brass);display:block;line-height:1}
 nav{background:var(--sea);border-top:1px solid #ffffff22;position:sticky;top:0;z-index:5}
 nav div{max-width:1240px;margin:0 auto;padding:0 8px;display:flex;overflow-x:auto}
-nav a{color:var(--seaink);text-decoration:none;padding:12px 14px;min-height:44px;white-space:nowrap;border-bottom:3px solid transparent;opacity:.8}
+nav a{flex:0 0 auto;color:var(--seaink);text-decoration:none;padding:12px 14px;min-height:44px;white-space:nowrap;border-bottom:3px solid transparent;opacity:.8}
+nav div{scrollbar-width:none;-webkit-overflow-scrolling:touch}nav div::-webkit-scrollbar{display:none}
+nav div.more-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent)}
+nav div.more-l{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent)}
+nav div.more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
+.stat b{color:#f0c75e}
+.planwrap{overflow:auto;max-width:100%}.planzoom{display:none;margin:0 0 8px}
+@media(max-width:760px){.planzoom{display:inline-block}.planwrap.z{max-height:80vh;border:1px solid var(--line);border-radius:8px}.planwrap.z .plan{width:960px;max-width:none}}
+@media(max-width:560px){.hd svg{display:none}.hd{padding-top:16px}.stat{margin-bottom:12px}.sub{font-size:15px}h2{font-size:24px}.card,.person{padding:14px}main{padding:16px 12px 48px}}
 nav a[aria-current=page]{border-color:var(--brass);opacity:1;font-weight:600}
 main{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
 section[hidden]{display:none}
@@ -49,6 +57,7 @@ textarea{width:100%;min-height:120px;resize:vertical}
 button{background:var(--brass);color:#16110a;border:0;border-radius:8px;padding:10px 16px;min-height:44px;font-weight:600;cursor:pointer}
 button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 :focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+main a{color:inherit;text-decoration-color:var(--brass);text-decoration-thickness:2px;text-underline-offset:2px}
 #msg{min-height:1.5em;margin:8px 0 0;font-weight:600}
 details.ev{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:0 0 10px}
 details.ev summary{padding:14px 16px;cursor:pointer;font-weight:600;min-height:44px}
@@ -103,10 +112,10 @@ details.ev>div{padding:0 16px 16px}
  <g stroke="#d9cfc0" stroke-width="2"><line x1="390" y1="86" x2="390" y2="140"/><line x1="384" y1="96" x2="396" y2="96"/><line x1="384" y1="106" x2="396" y2="106"/><line x1="384" y1="116" x2="396" y2="116"/></g>
 </svg>
  </div>
- <nav aria-label="Casebook sections"><div>
+</header>
+<nav aria-label="Casebook sections"><div>
   <a href="#case">Case file</a><a href="#people">People</a><a href="#plans">Plans</a><a href="#evidence">Evidence</a><a href="#puzzles">Puzzles</a><a href="#notebook">Notebook</a><a href="#suspects">Suspect board</a><a href="#save">Save</a>
  </div></nav>
-</header>
 <main>
  <section id="v-case"><h2>Case file</h2><div id="caseItems"></div></section>
  <section id="v-people" hidden><h2>People</h2><div id="peopleItems"></div></section>
@@ -201,6 +210,7 @@ function renderEvidence(freshId) {
   document.getElementById('evList').innerHTML = unlocked.length ? unlocked.map(it => card(it, it.id === freshId, it.id === freshId)).join('') : '<p class="small">No evidence unlocked yet.</p>';
   document.getElementById('nFound').textContent = unlocked.length;
   document.getElementById('nLeft').textContent = total - unlocked.length;
+  wrapPlans();
   document.getElementById('barI').style.width = (100 * unlocked.length / total) + '%';
   const pz = unlocked.filter(it => it.kind === 'puzzle');
   const pl = document.getElementById('pzList');
@@ -281,8 +291,27 @@ function route() {
   const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'case';
   for (const x of views) document.getElementById('v-' + x).hidden = x !== v;
   for (const a of document.querySelectorAll('nav a')) { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current') }
+  showTab();
 }
-addEventListener('hashchange', route); route();
+const navBox = document.querySelector('nav div');
+function navEdges() { const s = navBox.scrollLeft, m = navBox.scrollWidth - navBox.clientWidth; navBox.classList.toggle('more-l', s > 4); navBox.classList.toggle('more-r', s < m - 4) }
+function showTab() {
+  const a = navBox.querySelector('[aria-current=page]');
+  if (a) { const l = a.offsetLeft - navBox.offsetLeft, r = l + a.offsetWidth; if (l < navBox.scrollLeft + 24) navBox.scrollLeft = l - 24; else if (r > navBox.scrollLeft + navBox.clientWidth - 24) navBox.scrollLeft = r - navBox.clientWidth + 24 }
+  navEdges();
+}
+navBox.addEventListener('scroll', navEdges, { passive: true }); addEventListener('resize', navEdges);
+function wrapPlans() {
+  for (const p of document.querySelectorAll('.plan:not([data-w])')) {
+    p.dataset.w = 1; const w = document.createElement('div'); w.className = 'planwrap'; p.replaceWith(w); w.append(p);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost planzoom'; b.textContent = 'Enlarge plan';
+    b.addEventListener('click', () => { const z = w.classList.toggle('z'); b.textContent = z ? 'Fit plan to screen' : 'Enlarge plan' });
+    w.before(b);
+  }
+}
+wrapPlans();
+addEventListener('hashchange', () => { route(); const top = document.querySelector('header').offsetHeight; if (scrollY > top) scrollTo(0, top) });
+route();
 
 document.getElementById('codeForm').addEventListener('submit', async e => {
   e.preventDefault(); const inp = document.getElementById('codeIn'); say('Checking...');
