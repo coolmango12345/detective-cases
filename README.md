@@ -8,4 +8,5 @@ Made for Claude. Other AI chat apps that can run Python code, such as
 ChatGPT, may also work: attach the case's game file to the chat along with
 the start message.
 
-All rights reserved. See LICENSE.
+All rights reserved. See LICENSE. The fonts in the pages are used under the
+SIL Open Font License (fonts/OFL.txt).
